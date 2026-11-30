@@ -48,44 +48,44 @@ history. `scripts/extract_nasa_subset.py` rebuilds it from the 1 GB original.
 
 **Open-circuit voltage.** At 0.04 A (about C/50) the cell is close to equilibrium, so the
 terminal voltage plus the ohmic drop traces OCV(z). It is stored as a monotone cubic
-(PCHIP) interpolant, so its slope $\partial \mathrm{OCV}/\partial z$, needed by the EKF, is
+(PCHIP) interpolant, so its slope $`\partial \mathrm{OCV}/\partial z`$, needed by the EKF, is
 continuous and available in closed form.
 
-**Model.** With current $i > 0$ on discharge, state of charge $z$, capacity $Q$ and two RC
+**Model.** With current $`i \gt 0`$ on discharge, state of charge $`z`$, capacity $`Q`$ and two RC
 branches,
 
-$$
+```math
 \dot z = -\frac{i}{3600\,Q}, \qquad
 \dot v_j = -\frac{v_j}{\tau_j} + \frac{R_j(T)}{\tau_j}\, i \quad (j = 1, 2), \qquad
 v = \mathrm{OCV}(z) - R_0(T)\, i - v_1 - v_2 .
-$$
+```
 
-The fast branch ($\tau_1 \approx 40$ s) stands for charge transfer and the double layer, the
-slow one ($\tau_2 \approx 1$ h) for solid-state diffusion. With the current held over a sample,
-the exact discrete solution is $v_j^{k+1} = a_j v_j^k + R_j (1 - a_j)\, i^k$ with
-$a_j = e^{-\Delta t / \tau_j}$. Resistances follow an Arrhenius law,
+The fast branch ($`\tau_1 \approx 40`$ s) stands for charge transfer and the double layer, the
+slow one ($`\tau_2 \approx 1`$ h) for solid-state diffusion. With the current held over a sample,
+the exact discrete solution is $`v_j^{k+1} = a_j v_j^k + R_j (1 - a_j)\, i^k`$ with
+$`a_j = e^{-\Delta t / \tau_j}`$. Resistances follow an Arrhenius law,
 
-$$
+```math
 R(T) = R_\mathrm{ref} \exp\!\left[\beta \left(\frac{1}{T} - \frac{1}{T_\mathrm{ref}}\right)\right],
 \qquad \beta = E_a / R_\mathrm{gas},
-$$
+```
 
 which matters here: the pulse test runs at about 22 °C, while 4 A random-walk cycles heat the
 cell to about 30 °C.
 
 **Identification.** Nonlinear least squares on terminal voltage, jointly on the pulse test
-and one random-walk cycle (each weighted by $1/\sqrt{n}$). Parameters are optimised in log
+and one random-walk cycle (each weighted by $`1/\sqrt{n}`$). Parameters are optimised in log
 space, so they stay positive and the problem is well scaled although resistances and time
-constants differ by five orders of magnitude, and $\tau_2 = \tau_1 + e^{\theta}$ keeps the
+constants differ by five orders of magnitude, and $`\tau_2 = \tau_1 + e^{\theta}`$ keeps the
 branches ordered. Standard errors come from the Gauss-Newton covariance
-$(J^\top J)^{-1} s^2$.
+$`(J^\top J)^{-1} s^2`$.
 
 | Parameter | Value | Relative s.e. |
 |---|---|---|
-| $R_0$ | 86.7 mΩ | 1.0% |
-| $R_1$, $\tau_1$ | 53.2 mΩ, 41.5 s | 1.5%, 2.5% |
-| $R_2$, $\tau_2$ | 30.5 mΩ, 3640 s | 2.2%, 5.8% |
-| $E_a$ | 13.8 kJ/mol | 2.8% |
+| $`R_0`$ | 86.7 mΩ | 1.0% |
+| $`R_1`$, $`\tau_1`$ | 53.2 mΩ, 41.5 s | 1.5%, 2.5% |
+| $`R_2`$, $`\tau_2`$ | 30.5 mΩ, 3640 s | 2.2%, 5.8% |
+| $`E_a`$ | 13.8 kJ/mol | 2.8% |
 
 ![Pulse fit and validation on an unseen cycle](docs/figures/ecm_fit.png)
 
@@ -114,18 +114,18 @@ the motivation for section 2.
 Ground truth is the lab's own coulomb count from the full charge. Results are on the four
 unseen fresh-cell cycles.
 
-**Filter.** The state is $x = [z, v_1, v_2]$. The dynamics are linear and the measurement
+**Filter.** The state is $`x = [z, v_1, v_2]`$. The dynamics are linear and the measurement
 is not, so the EKF linearises the measurement with
 
-$$
+```math
 H_k = \left[\frac{\partial\,\mathrm{OCV}}{\partial z}(\hat z_k),\; -1,\; -1\right],
 \qquad
 S_k = H_k P_k H_k^\top + r, \qquad K_k = P_k H_k^\top S_k^{-1},
-$$
+```
 
-while the UKF pushes $2n + 1$ sigma points through the nonlinearity instead. Current-sensor
-noise enters the SoC state as process noise $(\sigma_i \Delta t / 3600 Q)^2$. Outside
-$[0, 1]$ the OCV curve is extended linearly rather than clipped. Clipping flattens the
+while the UKF pushes $`2n + 1`$ sigma points through the nonlinearity instead. Current-sensor
+noise enters the SoC state as process noise $`(\sigma_i \Delta t / 3600 Q)^2`$. Outside
+$`[0, 1]`$ the OCV curve is extended linearly rather than clipped. Clipping flattens the
 measurement while the Jacobian stays non-zero, and in an early version that stalled the EKF
 at an 8% error whenever the estimate overshot 100%.
 
@@ -137,7 +137,7 @@ at an 8% error whenever the estimate overshot 100%.
 | Voltage look-up (OCV inverse after IR drop) | 26.7 pp | 49.4 pp | - |
 | **EKF** | **0.57 pp** | **1.21 pp** | 0.51 |
 | UKF | 0.59 pp | 1.23 pp | 0.50 |
-| EKF with online $R_0$ | 1.33 pp | 2.27 pp | 0.48 |
+| EKF with online $`R_0`$ | 1.33 pp | 2.27 pp | 0.48 |
 
 Coulomb counting never forgets its initial error and integrates the sensor bias. Voltage
 look-up has no memory and reads low under load, because the RC polarisation is not in its
@@ -152,52 +152,52 @@ when the cell was new:
 |---|---|---|---|
 | EKF, parameters from new cell | 5.46 pp | 7.28 pp | 2.24 |
 | UKF, parameters from new cell | 7.12 pp | 9.56 pp | 2.18 |
-| **EKF with $R_0$ as a random-walk state** | **1.18 pp** | **2.08 pp** | **1.10** |
+| **EKF with $`R_0`$ as a random-walk state** | **1.18 pp** | **2.08 pp** | **1.10** |
 
-The normalised innovation squared, $\mathrm{NIS}_k = e_k^2 / S_k$, has expectation 1 when the
+The normalised innovation squared, $`\mathrm{NIS}_k = e_k^2 / S_k`$, has expectation 1 when the
 noise model is honest. With stale parameters it sits at 2.2, so the filter can tell that its
-model is wrong even without ground truth. Adding $R_0$ to the state lets it learn the
+model is wrong even without ground truth. Adding $`R_0`$ to the state lets it learn the
 resistance (86.7 to 119 mΩ, +38%), and NIS returns to 1.1. Estimating capacity jointly
-($1/Q$ as a state) is also implemented, but within a single 40-minute cycle from an unknown
+($`1/Q`$ as a state) is also implemented, but within a single 40-minute cycle from an unknown
 initial SoC the capacity and the initial SoC are not separately observable, and it does not
 converge reliably. That needs several cycles or known end points.
 
 ## 3. Minimum-lap-time energy management
 
 **Problem.** The lap is written in the *distance* domain, which turns the free final time
-into a fixed horizon. On segments of $\Delta s = 10$ m with curvature $\kappa_k$ from the TUM
-race-line database, the decision variables are node speeds $v_k$, the forces of the
+into a fixed horizon. On segments of $`\Delta s = 10`$ m with curvature $`\kappa_k`$ from the TUM
+race-line database, the decision variables are node speeds $`v_k`$, the forces of the
 combustion engine, MGU-K deploy, MGU-K harvest and friction brakes
-$(F_\mathrm{ice}, F_d, F_h, F_b) \ge 0$, and the stored energy $E_k$:
+$`(F_\mathrm{ice}, F_d, F_h, F_b) \ge 0`$, and the stored energy $`E_k`$:
 
-$$
+```math
 \min \sum_k \Delta t_k, \qquad \Delta t_k = \frac{2\,\Delta s}{v_k + v_{k+1}}
-$$
+```
 
 subject to the point-mass dynamics, integrated exactly for a constant force over the segment,
 
-$$
+```math
 v_{k+1}^2 = v_k^2 + \frac{2\Delta s}{m}\Big[F_\mathrm{ice} + F_d - F_h - F_b - \tfrac12 \rho C_dA\, \bar v^2 - C_{rr} m g\Big],
-$$
+```
 
-the friction circle with aerodynamic load $F_z = mg + \tfrac12 \rho C_lA\, \bar v^2$,
+the friction circle with aerodynamic load $`F_z = mg + \tfrac12 \rho C_lA\, \bar v^2`$,
 
-$$
+```math
 \left(\frac{F_x}{\mu F_z}\right)^2 + \left(\frac{m \bar v^2 \kappa}{\mu F_z}\right)^2 \le 1,
-$$
+```
 
-the power limits $F_\mathrm{ice}\bar v \le P_\mathrm{ice}$ and $F_d \bar v,\, F_h \bar v \le P_K$,
+the power limits $`F_\mathrm{ice}\bar v \le P_\mathrm{ice}`$ and $`F_d \bar v,\, F_h \bar v \le P_K`$,
 a battery with ohmic loss from the pack model of section 1,
 
-$$
+```math
 P_e = \Big(\frac{F_d}{\eta} - F_h \eta\Big)\bar v, \qquad
 E_{k+1} = E_k - \Big[P_e + R_\mathrm{pack}\Big(\frac{P_e}{V}\Big)^2\Big]\Delta t_k ,
-$$
+```
 
-the regulation limits $\sum F_h \eta\, \Delta s \le E_\mathrm{harvest}$ and
-$\sum F_d \Delta s / \eta \le E_\mathrm{deploy}$ per lap, the usable state-of-charge window,
-no throttle and brake at the same time ($F_\mathrm{ice} F_b \le \epsilon$), a periodic speed
-(flying lap) and an energy-neutral lap, $E_N \ge E_0$.
+the regulation limits $`\sum F_h \eta\, \Delta s \le E_\mathrm{harvest}`$ and
+$`\sum F_d \Delta s / \eta \le E_\mathrm{deploy}`$ per lap, the usable state-of-charge window,
+no throttle and brake at the same time ($`F_\mathrm{ice} F_b \le \epsilon`$), a periodic speed
+(flying lap) and an energy-neutral lap, $`E_N \ge E_0`$.
 
 The NLP has about 3,500 variables and solves in 2-4 s with IPOPT. It is solved twice: first
 without the throttle/brake complementarity, which is smooth and fast, then with it,
@@ -242,7 +242,7 @@ What the optimiser discovers on its own, all visible in the figure at the top:
   without being programmed. Deployment moves to corner exits and the first half of the
   straights.
 * **Value of energy.** The Lagrange multiplier of the energy-neutrality constraint is
-  $\partial T / \partial E$, the lap time one extra MJ buys: about 0.5-0.6 s/MJ. This is
+  $`\partial T / \partial E`$, the lap time one extra MJ buys: about 0.5-0.6 s/MJ. This is
   the number a strategist needs to price a lift-and-coast, and the next section uses it as a
   terminal cost.
 
@@ -261,14 +261,14 @@ pack voltage and current. Two controllers drive 4 laps of Monza under 2026 rules
   repeat.
 
 A short horizon cannot see the rest of the lap, so the MPC's terminal cost comes from the
-offline optimum. Its costates $\mu_v = -\partial T/\partial (v^2)$ and
-$\mu_E = -\partial T/\partial E$ (the multipliers of the dynamics constraints) give a
+offline optimum. Its costates $`\mu_v = -\partial T/\partial (v^2)`$ and
+$`\mu_E = -\partial T/\partial E`$ (the multipliers of the dynamics constraints) give a
 first-order cost-to-go:
 
-$$
-J = \sum_{k<H} \Delta t_k + \mu_v(s_H)\big(v_\mathrm{ref}^2 - v_H^2\big)
+```math
+J = \sum_{k\lt H} \Delta t_k + \mu_v(s_H)\big(v_\mathrm{ref}^2 - v_H^2\big)
 + \mu_E(s_H)\big(E_\mathrm{ref} - E_H\big) + w\big(E_\mathrm{ref} - E_H\big)^2 .
-$$
+```
 
 The per-lap regulation budget is tracked exactly. Energy already harvested this lap is
 subtracted, and so is the energy the reference plan still needs after the horizon. Without
@@ -336,11 +336,11 @@ src/erslab/
 cover:
 
 * **Known answers on synthetic data:** the identification recovers known parameters
-  (including $E_a$) from noisy voltage; RC branches match the analytic step response; the
+  (including $`E_a`$) from noisy voltage; RC branches match the analytic step response; the
   OCV fit recovers a known curve; the stadium test track has the exact length and curvature.
 * **Filter behaviour:** EKF and UKF converge from a 40-point error; NIS is about 1 when the
   noise model is honest; coulomb counting and voltage look-up fail in the way theory
-  predicts; joint $R_0$ estimation tracks a 40% resistance increase.
+  predicts; joint $`R_0`$ estimation tracks a 40% resistance increase.
 * **Optimal control:** the solution satisfies the friction circle, the rules, periodicity,
   energy neutrality and throttle/brake exclusion; the car runs at the steady-state grip limit
   mid-corner; the energy multiplier matches the costates; more harvest allowance gives a

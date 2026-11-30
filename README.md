@@ -51,7 +51,7 @@ terminal voltage plus the ohmic drop traces OCV(z). It is stored as a monotone c
 (PCHIP) interpolant, so its slope $`\partial \mathrm{OCV}/\partial z`$, needed by the EKF, is
 continuous and available in closed form.
 
-**Model.** With current $`i > 0`$ on discharge, state of charge $`z`$, capacity $`Q`$ and two RC
+**Model.** With current $`i \gt 0`$ on discharge, state of charge $`z`$, capacity $`Q`$ and two RC
 branches,
 
 ```math
@@ -266,7 +266,7 @@ $`\mu_E = -\partial T/\partial E`$ (the multipliers of the dynamics constraints)
 first-order cost-to-go:
 
 ```math
-J = \sum_{k<H} \Delta t_k + \mu_v(s_H)\big(v_\mathrm{ref}^2 - v_H^2\big)
+J = \sum_{k\lt H} \Delta t_k + \mu_v(s_H)\big(v_\mathrm{ref}^2 - v_H^2\big)
 + \mu_E(s_H)\big(E_\mathrm{ref} - E_H\big) + w\big(E_\mathrm{ref} - E_H\big)^2 .
 ```
 

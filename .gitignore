@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+.cache/
+.coverage
+coverage.xml
+dist/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+reports/
+raw/

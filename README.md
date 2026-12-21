@@ -1,5 +1,7 @@
 # ers-energy-lab
 
+[![CI](https://github.com/BetoBraga/ers-energy-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/BetoBraga/ers-energy-lab/actions/workflows/ci.yml)
+
 **Battery state estimation and optimal hybrid energy deployment for a racing car, from
 lab-cell data to a closed-loop controller.**
 
